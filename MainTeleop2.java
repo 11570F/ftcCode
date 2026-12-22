@@ -24,6 +24,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import static com.qualcomm.robotcore.hardware.DcMotor.ZeroPowerBehavior.BRAKE;
+import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.hardware.CRServoImpl;
 import com.qualcomm.robotcore.hardware.CRServoImplEx;
 import java.util.Set;
@@ -34,9 +35,6 @@ import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.CRServoImplEx;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.PwmControl;
@@ -57,9 +55,9 @@ import com.qualcomm.robotcore.hardware.PwmControl;
  * we will also need to adjust the "PIDF" coefficients with some that are a better fit for our application.
  */
 
-@TeleOp(name = "MainTeleop", group = "StarterBot")
+@TeleOp(name = "MainTeleop2", group = "StarterBot")
 //@Disabled
-public class MainTeleop extends OpMode {
+public class MainTeleop2 extends OpMode {
 
     // Declare OpMode members.
     private DcMotorImplEx launcher;
@@ -72,6 +70,8 @@ public class MainTeleop extends OpMode {
     public DcMotor backLeftMotor;
     public DcMotor frontRightMotor;
     public DcMotor backRightMotor;
+    public boolean launcherOn = false;
+    public boolean aPressed = false;
 
     /*
      * These two variables are used to control the velocity of the launcher motor.
@@ -103,7 +103,7 @@ public class MainTeleop extends OpMode {
         backRightMotor = hardwareMap.dcMotor.get("backRightMotor");
          
         frontRightMotor.setDirection(DcMotor.Direction.FORWARD);
-        backRightMotor.setDirection(DcMotor.Direction.REVERSE);
+        backRightMotor.setDirection(DcMotor.Direction.FORWARD);
         frontLeftMotor.setDirection(DcMotor.Direction.REVERSE);
         backLeftMotor.setDirection(DcMotor.Direction.REVERSE);
         
@@ -124,6 +124,7 @@ public class MainTeleop extends OpMode {
         backLeftMotor.setZeroPowerBehavior(BRAKE);
         frontRightMotor.setZeroPowerBehavior(BRAKE);
         backLeftMotor.setZeroPowerBehavior(BRAKE);
+        launcher.setZeroPowerBehavior(BRAKE);
 
 
 
@@ -177,25 +178,22 @@ public class MainTeleop extends OpMode {
     @Override
     public void loop() {
         // TeleOp variables
-        double y  = -gamepad1.left_stick_y; // Remember, Y stick value is reversed
-        double x  = gamepad1.left_stick_x * 1.1; // Counteract imperfect strafing
+        double y  = gamepad1.left_stick_y; // Remember, Y stick value is reversed
+        double x  = -gamepad1.left_stick_x * 1.1; // Counteract imperfect strafing
         double rx = gamepad1.right_stick_x;
         
         // Set the intake power variable to equal the right trigger, minus the left trigger.
         if (gamepad1.right_trigger > 0.1){
             intake.setPower(1);
-            rightIntakeServo.setPower(1);
-            leftIntakeServo.setPower(-1);
-        } else if (gamepad1.right_trigger <= 0.1){
+            //rightIntakeServo.setPower(1);
+            //leftIntakeServo.setPower(-1);
+        } else if (gamepad1.right_trigger <= 0.1 && gamepad1.left_trigger < 0.1){
             intake.setPower(0);
-            rightIntakeServo.setPower(0);
-            leftIntakeServo.setPower(0);
+            //rightIntakeServo.setPower(0);
+            //leftIntakeServo.setPower(0);
         }
         if (gamepad1.left_trigger > 0.1){
             intake.setPower(-1);
-        } else if (gamepad1.right_trigger < 0.1) 
-        {
-            intake.setPower(0);
         }
          /* The launch() function handles setting motor velocity, and running the windmill servo
          *  to feed the elements into the launcher wheel.
@@ -204,18 +202,18 @@ public class MainTeleop extends OpMode {
 
         // This is math from GM0 to move via mecanum wheels
         double denominator = Math.max(Math.abs(y) + Math.abs(x) + Math.abs(rx), 1);
-        double frontLeftPower  = (-y - x + rx) / denominator;
-        double backLeftPower   = (-y + x + rx) / denominator;
-        double frontRightPower = (-y + x - rx) / denominator;
-        double backRightPower  = (-y - x - rx) / denominator;
+        double frontLeftPower  = (-y - x + rx*1.5) / denominator;
+        double backLeftPower   = (-y + x + rx*1.5) / denominator;
+        double frontRightPower = (-y + x - rx*1.5) / denominator;
+        double backRightPower  = (-y - x - rx*1.5) / denominator;
     
         // Speed Modes: Right = fast / Left = slow
         if (gamepad1.right_bumper)
             {
-                frontLeftMotor.setPower(frontLeftPower);
-                backLeftMotor.setPower(backLeftPower);
-                frontRightMotor.setPower(frontRightPower);
-                backRightMotor.setPower(backRightPower);
+                frontLeftMotor.setPower(frontLeftPower * 0.75);
+                backLeftMotor.setPower(backLeftPower * 0.75);
+                frontRightMotor.setPower(frontRightPower * 0.75);
+                backRightMotor.setPower(backRightPower * 0.75);
             }
             else if (gamepad1.left_bumper)
             {
@@ -225,11 +223,12 @@ public class MainTeleop extends OpMode {
                 backRightMotor.setPower(backRightPower * 0.33);
             }
             else
+                frontLeftMotor.setPower(frontLeftPower);
+                backLeftMotor.setPower(backLeftPower);
+                frontRightMotor.setPower(frontRightPower);
+                backRightMotor.setPower(backRightPower);
             {
-                frontLeftMotor.setPower(frontLeftPower * 0.75);
-                backLeftMotor.setPower(backLeftPower * 0.75);
-                frontRightMotor.setPower(frontRightPower * 0.75);
-                backRightMotor.setPower(backRightPower * 0.75);
+                
         }
 
     }
@@ -241,17 +240,21 @@ public class MainTeleop extends OpMode {
 
     void launch() {
         // This activates the launcher when you press X, or A
-        if (gamepad1.a || gamepad2.a) {
-            launcher.setVelocity(1375);
+        if (gamepad1.aWasPressed() || gamepad2.aWasPressed()) {
+            launcherOn = !launcherOn;
+        }
+
+        if (launcherOn) {
+            launcher.setVelocity(1200);
         } else {
             launcher.setVelocity(0);
         }
 
         // This spins the windmill when we press Circle, or B, and reverses on square, or x
-        if (gamepad1.b || gamepad2.b) {
-            windmillServo.setPower(0.16);
+        if (gamepad2.left_trigger > 0.1 || gamepad1.dpad_up) {
+            windmillServo.setPower(gamepad2.left_trigger/2);
         }
-        else if (gamepad1.x || gamepad2.x) {
+        else if (gamepad1.b || gamepad2.b) {
             windmillServo.setPower(-0.4);
         }
          else {
